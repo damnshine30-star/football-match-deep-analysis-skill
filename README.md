@@ -1,64 +1,58 @@
-# ⚽ Football Match Deep Analysis Skill (v3.2)
+# ⚽ Football Match Deep Analysis Skill (v4.0 · JetQiao 引擎版)
 
 > 足球比赛赛前深度分析与盘口推演 —— 一个用于 **Claude Code** 的结构化分析技能。
 > Structured pre-match football analysis & betting-market read skill for Claude Code.
 
-先联网核实「赛事状态 + 数据时效」，再按 **球队画像 → 战术对位 → 历史心理 → 盘口推演** 四模块输出带信心标注的结构化报告；严格区分竞彩让球 / 亚盘 / 欧赔 / 大小球，内置盘口反推与风险控制。
+自 v4.0 起，本技能不再依赖纯提示词/人工推理，而是直接接入
+**[JetQiao/football-prediction-skill](https://github.com/JetQiao/football-prediction-skill)（MIT License，当前锁定 v0.6.1）**
+的确定性程序：赛单归一化、事件时间校验、Dixon-Coles 分层概率模型、方向/价值分离判定、回测与自包含离线 HTML 报告全部由该引擎完成。Claude 只负责检索并抽取有来源的赛前情报、调度 CLI、解读结果。
 
-## ✨ 核心特性
-- **6 条分析护栏**：数据先于判断 · 不低估亚非韧性 · 不低估巨星破局 · 严格区分盘口类型 · 市场热度≠稳妥 · 输出必含风险。
-- **4 道验证门工作流**：① 赛事状态校验（未开赛/进行中/已结束/延期）② 数据采集与三角验证 ③ 四模块分析 ④ 输出自检。
-- **盘口推演引擎**：亚盘缺失时由欧赔「去抽水 → 主胜净概率」反推让球 · 竞彩↔亚盘换算 · 市场信号速查。
-- **三档深度**：⚡ 快速 / 📊 标准 / 🔬 深度。
-- **合规边界**：仅做分析；**不含下注金额/资金管理建议**；不面向未成年人。
+v3.2 及更早的纯提示词实现（6 条护栏 + 4 道验证门 + 手写盘口计算器）已整体归档到 [`legacy/`](legacy/)，仅供参考，不再是当前主实现。
+
+## ✨ 核心特性（引擎能力）
+- **事件时间纪律**：固定预测截点 `as_of`，强制 `observed_at <= as_of < kickoff_at`，按 `t24h / t6h / t90m / closing` 四个模型窗口分别建模、校准。
+- **市场隔离**：严格区分 `target_market`（竞彩官方 HAD/HHAD/SP）、`reference_market`（独立市场）、`benchmark_market`（历史赔率），禁止用目标价格既生成概率又证明价值（防循环论证）。
+- **方向与价值分离输出**：方向 `strong / moderate / slight / unavailable`；价值 `candidate / watch / no_edge / unverified / unavailable`。
+- **回测与模型晋级**：`inspect-data` / `backtest` / `train` / `models --promote`，Brier、Log-loss、RPS、ECE 与稳定性门槛全部通过才能晋级生产模型。
+- **自包含离线 HTML 报告**：单文件、离线可用、不发网络请求，保留 `as_of`、来源、模型版本、校准状态。
+- **合规边界**：仅做分析；不执行下注、不承诺命中率或盈利；不含下注金额/资金管理建议；不面向未成年人。
 
 ## 📁 文件结构
-| 文件 | 作用 |
+| 路径 | 作用 |
 |---|---|
-| `SKILL.md` | 路由层：护栏、4 门工作流、深度档、自检 |
-| `playbook.md` | 操作手册：状态校验、三角验证、盘口反推、赛后复盘 |
-| `template.md` | 输出骨架：档位映射、三档章节、结论汇总表、免责声明 |
-| `tools/handicap.py` | 泊松/Dixon-Coles 盘口计算器：由赔率/λ 精算公平亚盘·大小球·比分分布 |
-| `tally.md` | 预测 vs 实测校准样本（N=10 起），积累后用于数值校准 |
-| `LICENSE` | Apache License 2.0（沿用原项目） |
-| `README.original.md` | 原作者 README 存档（署名/出处） |
+| `SKILL.md` | 路由层：核心约束、命令入口、每日流程、回测与模型晋级 |
+| `references/` | 引擎参考文档：数据契约、情报流程、数据源、赛事推演、训练与晋级（来自上游 v0.6.1） |
+| `legacy/` | v3.2 纯提示词实现存档：`playbook.md`、`template.md`、`tally.md`、`tools/handicap.py`（不再维护） |
+| `THIRD_PARTY_LICENSE-jetqiao.txt` | 引擎上游 `JetQiao/football-prediction-skill` 的 MIT 许可证全文 |
+| `LICENSE` | 本仓库自身 Apache License 2.0（沿用原始模板项目） |
+| `README.original.md` | 原作者（timepatience）README 存档（署名/出处） |
 
 ## 🚀 安装
-将本目录复制到 Claude Code 用户级技能目录：
-- **Windows**: `C:\Users\<you>\.claude\skills\football-match-deep-analysis\`
-- **macOS/Linux**: `~/.claude/skills/football-match-deep-analysis/`
 
-重启 Claude Code 或执行 `/skills` 确认加载。
+1. 将本目录复制到 Claude Code 用户级技能目录：
+   - **Windows**: `C:\Users\<you>\.claude\skills\football-match-deep-analysis\`
+   - **macOS/Linux**: `~/.claude/skills/football-match-deep-analysis/`
+2. 确保本机有 **Node.js >= 18**（引擎 CLI 依赖）。首次使用无需预装，Claude 会通过 `npx -y github:JetQiao/football-prediction-skill` 按需拉取；也可自行 `npm i -g github:JetQiao/football-prediction-skill` 安装 `football-predict` 命令加速后续调用。
+3. 可选：按上游仓库 `.env.example` 配置 SportteryAPI / API-Football / The Odds API 等密钥以增强数据源；未配置时自动本地降级为官方接口。
+4. 重启 Claude Code 或执行 `/skills` 确认加载。
 
 ## 💬 使用
-直接说明比赛即可触发，例如：
-> 分析 德国 vs 科特迪瓦，2026 世界杯 E 组
+直接说明需求即可触发，例如：
+> 分析今天的竞彩赛单
+> 回测英超近三个赛季的历史数据
+> 德国 vs 科特迪瓦这场怎么看
 
-触发词：`足球分析` / `赛前分析` / `盘口分析` / `比分预测` / `赛后复盘` / `football analysis` 等。
-追加 `快速版` / `深度+混合方案` / `赛后复盘` 切换模式。
+触发词：`足球分析` / `赛前分析` / `盘口分析` / `比分预测` / `赛后复盘` / `竞彩足球` / `football analysis` 等。
 
-## 🧰 工具（tools/）
-`tools/handicap.py` —— 泊松 / **Dixon-Coles** 盘口计算器：从 1X2 赔率或期望进球 λ 逐案反算**公平亚盘 / 大小球 / 比分分布**，比 `playbook.md` §4.1 速查表更精确（尤其重型/高进球热门）。默认 Dixon-Coles ρ=-0.13（修正低分平局偏差），`--poisson` 可退回独立泊松；仅依赖 Python 3 标准库。
+具体命令入口、每日流程、回测/训练流程详见 `SKILL.md` 与 `references/`。
 
-```bash
-# 美式 1X2 赔率（主 平 客），可选 --total 总进球主线（更准）
-python tools/handicap.py --odds -180 365 540 --total 2.62
-# 已有期望进球时最精确
-python tools/handicap.py --lambdas 1.90 0.80
-# 自检（对称/德国/巴西三案例）
-python tools/handicap.py --selftest
-```
-
-## 📝 与原版差异（v2 → v3.2）
-本项目是对 [timepatience/-Football-Match-Deep-Analysis-Skillv2](https://github.com/timepatience/-Football-Match-Deep-Analysis-Skillv2)（Apache-2.0）的**修改增强衍生版**。依 Apache 2.0 §4(b) 声明主要变更：
-1. 将纯 Prompt 模板转换为合规 Claude Code Skill（补全 YAML frontmatter 与触发词）。
-2. 新增「赛事状态校验门」——避免预测已结束/进行中的比赛，防止误用同名旧赛事数据。
-3. 新增信心标注、多源三角验证与「来源清单」规范。
-4. 新增盘口推演手册（去抽水反推、竞彩/亚盘换算、市场信号速查）。
-5. 新增三档深度、输出自检门，并对模板去重精简（template 体积 -55%）。
+## 📝 版本沿革
+- **v3.2 及更早**：基于 [timepatience/-Football-Match-Deep-Analysis-Skillv2](https://github.com/timepatience/-Football-Match-Deep-Analysis-Skillv2)（Apache-2.0）的修改增强衍生版，纯提示词实现（6 条护栏 + 4 道验证门 + `tools/handicap.py` 手写盘口计算器）。已归档至 `legacy/`。
+- **v4.0**：切换主实现为 [JetQiao/football-prediction-skill](https://github.com/JetQiao/football-prediction-skill) v0.6.1（MIT License）—— 由确定性程序（Dixon-Coles 概率模型、事件时间快照、回测/训练/模型晋级）驱动，Claude 角色收窄为情报检索与 CLI 调度。
 
 ## 📜 许可
-基于 **Apache License 2.0**（沿用原项目）。原始模板版权归原作者所有，详见 `LICENSE` 与 `README.original.md`。
+本仓库自身内容基于 **Apache License 2.0**（沿用原始模板项目，见 `LICENSE` 与 `README.original.md`）。
+`SKILL.md` 中描述的引擎工作流与 `references/` 目录内容衍生自 `JetQiao/football-prediction-skill`（MIT License），完整许可证见 `THIRD_PARTY_LICENSE-jetqiao.txt`；该引擎另集成 SportteryAPI、Material Design Icons、flag-icons 等第三方组件，详见上游仓库 `NOTICE`。
 
 ## ⚠️ 免责声明
 本技能生成内容仅用于足球赛事研究与数据讨论，**不构成投注建议**，不含下注金额/资金管理建议，不面向未成年人，请遵守当地法律。预测含不确定性，盘口以实时为准。理性对待，量力而行。
