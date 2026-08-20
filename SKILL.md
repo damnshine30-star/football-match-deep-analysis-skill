@@ -1,6 +1,6 @@
 ---
 name: football-match-deep-analysis
-description: 足球比赛赛前深度分析、盘口推演与赛后复盘 / Football match pre-match deep analysis, betting-market read & post-match review. 先联网核实赛事状态与数据时效，再按「球队画像→战术对位→历史心理→盘口推演」四模块输出结构化报告；严格区分竞彩让球/亚盘/欧赔/大小球，带信心标注与风险提示，支持快速/标准/深度三档；比赛已结束时自动转赛后复盘。Triggers on "足球分析","赛前分析","足球预测","盘口分析","比分预测","让球分析","大小球预测","世界杯预测","赛后复盘","赛后分析","football analysis","match preview","match prediction","post-match review".
+description: 足球比赛赛前【定性】深度分析（球队画像/战术对位/历史心理/盘口逻辑推演）与赛后复盘 / Qualitative pre-match football analysis (tactics, psychology, narrative betting-market read) & post-match review. 产出的是结构化**文字**报告，不做数理概率建模、回测或训练；若用户需要 Dixon-Coles 概率模型、竞彩回测、模型训练或自包含 HTML 数据报告，改用/协同 football-prediction-skill。先联网核实赛事状态与数据时效，再按「球队画像→战术对位→历史心理→盘口推演」四模块输出结构化报告；严格区分竞彩让球/亚盘/欧赔/大小球，带信心标注与风险提示，支持快速/标准/深度三档；比赛已结束时自动转赛后复盘。Triggers on "战术分析","阵容分析","心理分析","足球分析","赛前分析","盘口解读","让球分析","世界杯预测","赛后复盘","赛后分析","football tactical analysis","match preview","post-match review".
 ---
 
 # Football Match Deep Analysis v3.2（足球赛前分析 · 盘口推演 · 赛后复盘）
@@ -10,9 +10,15 @@ description: 足球比赛赛前深度分析、盘口推演与赛后复盘 / Foot
 > 操作细则见 `playbook.md`；输出骨架与档位映射见 `template.md`。**展开分析前必须读取这两个文件**（见门 2）。
 
 ## 何时使用
-- 对某场比赛做赛前分析 / 预测 / 盘口解读；评估实力、战术、伤停、心理、冷门
-- 涉及竞彩让球、亚盘、欧赔、大小球、半全场、总进球、角球、牌数
+- 对某场比赛做赛前**定性**分析 / 战术解读 / 盘口逻辑解读；评估实力、战术、伤停、心理、冷门
+- 涉及竞彩让球、亚盘、欧赔、大小球、半全场、总进球、角球、牌数的**叙事型**推演（非数值建模）
 - **赛后复盘**（实际结果 vs 赛前判断对照）
+
+## 与 football-prediction-skill 的分工（避免两个足球技能互相打架）
+本技能只产出**定性文字报告**（战术/心理/盘口逻辑），不跑统计模型、不做回测、不生成数值化 HTML 报告。
+- 用户要**数理概率、Dixon-Coles 建模、回测、模型训练、多场竞彩批量赛单**时 → 建议或直接调用 `football-prediction-skill`。
+- 用户要**深度战术/历史心理/叙事型盘口解读**时 → 用本技能。
+- 用户同时要两者（比如"给我深度分析+精确概率"）→ **两个技能都调用**，本技能出文字报告，`football-prediction-skill` 出数值模型/HTML，两份结果一起呈现，不要互相替代。
 
 ## ⛔ 6 条核心分析护栏（任何报告不得违背）
 
