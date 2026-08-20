@@ -3,6 +3,9 @@
 > 足球比赛赛前深度分析与盘口推演 —— 一个用于 **Claude Code** 的结构化分析技能。
 > Structured pre-match football analysis & betting-market read skill for Claude Code.
 
+> 本仓库还收录了另一个 Claude Code 技能：[`nuwa-skill/`](./nuwa-skill/)（女娲造人 · 思维框架蒸馏），
+> 安装方式见其自身 README，两者相互独立，互不影响。
+
 先联网核实「赛事状态 + 数据时效」，再按 **球队画像 → 战术对位 → 历史心理 → 盘口推演** 四模块输出带信心标注的结构化报告；严格区分竞彩让球 / 亚盘 / 欧赔 / 大小球，内置盘口反推与风险控制。
 
 ## ✨ 核心特性
